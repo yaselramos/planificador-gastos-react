@@ -11,6 +11,9 @@ export type BudgetActions =
   | { type: 'UPDATE_EXPENSE'; payload: { expense: Expense } }
   | { type: 'RESET_EXPENSE'; }
   | { type: 'FILTER_CATEGORY'; payload: { category: string } }
+  | { type: 'SAVE_EXPENSES_REQUEST' }
+  | { type: 'SAVE_EXPENSES_SUCCESS'; payload: { savedCount: number } }
+  | { type: 'SAVE_EXPENSES_ERROR'; payload: { error: string } }
 
 export type BudgetState = {
   budget: number
@@ -18,6 +21,9 @@ export type BudgetState = {
   expense:Expense[]
   editId:Expense['id']
   category:string
+  isSaving: boolean
+  saveError: string
+  lastSavedCount: number
 }
 
 export const initialBudgetState: BudgetState = {
@@ -25,7 +31,10 @@ export const initialBudgetState: BudgetState = {
   showModal: false,
   expense: [],
   editId: '',
-  category: 'all'
+  category: 'all',
+  isSaving: false,
+  saveError: '',
+  lastSavedCount: 0,
 }
 
 export function budgetReducer(
@@ -61,10 +70,26 @@ export function budgetReducer(
           action.payload.expense  : e), editId: '', showModal: false }
     }
     case 'RESET_EXPENSE': {
-      return { ...state, expense: [] }
+      return { ...initialBudgetState }
     }
       case 'FILTER_CATEGORY': {
       return { ...state, category: action.payload.category }
+    }
+    case 'SAVE_EXPENSES_REQUEST': {
+      return { ...state, isSaving: true, saveError: '' }
+    }
+    case 'SAVE_EXPENSES_SUCCESS': {
+      return {
+        ...state,
+        ...initialBudgetState
+      }
+    }
+    case 'SAVE_EXPENSES_ERROR': {
+      return {
+        ...state,
+        isSaving: false,
+        saveError: action.payload.error,
+      }
     }
     default:
       return state

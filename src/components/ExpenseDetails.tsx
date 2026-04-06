@@ -1,5 +1,7 @@
 import type { Value } from "../types"
 import { useBudget } from "../hooks/useBudget"
+import { useCategories } from "../hooks/useCategories"
+import { saveBudgetAndExpenses } from "../services/expenses"
 import {
   LeadingActions,
   SwipeableList,
@@ -8,23 +10,43 @@ import {
   TrailingActions,
 } from 'react-swipeable-list';
 import 'react-swipeable-list/dist/styles.css';
-const categoryMeta: Record<string, { name: string; icon: string }> = {
-  '1': { name: 'Ahorro', icon: '💰' },
-  '2': { name: 'Comida', icon: '🍽️' },
-  '3': { name: 'Casa', icon: '🏠' },
-  '4': { name: 'Gastos Varios', icon: '🧾' },
-  '5': { name: 'Ocio', icon: '🎉' },
-  '6': { name: 'Salud', icon: '🩺' },
-  '7': { name: 'Suscripciones', icon: '🔁' },
-}
+
+const UNKNOWN_CATEGORY = { name: 'Desconocida', icon: '❓' }
 
 
 export default function ExpenseDetails() {
+
   const { state, dispatch } = useBudget()
+  const { categories } = useCategories()
+
+  const categoryMeta = categories.reduce<Record<string, { name: string; icon: string }>>((acc, category) => {
+    acc[category.id] = { name: category.name, icon: category.icon }
+    return acc
+  }, {})
+
 
   const visibleExpenses = state.category === 'all'
     ? state.expense
     : state.expense.filter((expense) => expense.category === state.category)
+
+const handleSaveExpenses = async () => {
+  if (visibleExpenses.length === 0 || state.isSaving) return
+
+  if (state.budget <= 0) {
+    dispatch({ type: 'SAVE_EXPENSES_ERROR', payload: { error: 'Primero debes guardar un presupuesto mayor a 0.' } })
+    return
+  }
+
+  dispatch({ type: 'SAVE_EXPENSES_REQUEST' })
+
+  try {
+    const result = await saveBudgetAndExpenses(state.budget, visibleExpenses)
+    dispatch({ type: 'SAVE_EXPENSES_SUCCESS', payload: { savedCount: result.savedCount } })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudieron guardar los gastos'
+    dispatch({ type: 'SAVE_EXPENSES_ERROR', payload: { error: message } })
+  }
+}
 
 const leadingActions = (expenseId: string) => (
   <LeadingActions>
@@ -52,7 +74,6 @@ const formatExpenseDate = (date: Value) => {
   if (Array.isArray(date) && date[0] instanceof Date) return date[0].toLocaleDateString('es-ES')
   return 'Sin fecha'
 }
- console.log(visibleExpenses)
 return (
     <section className="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <header className="mb-4 flex items-center justify-between">
@@ -68,9 +89,9 @@ return (
         </p>
       ) : (
 
-        <SwipeableList>
+        <><SwipeableList>
           {visibleExpenses.map((expense) => {
-            const category = categoryMeta[expense.category] ?? { name: 'Desconocida', icon: '❓' }
+            const category = categoryMeta[expense.category] ?? UNKNOWN_CATEGORY;
 
             return (
               <SwipeableListItem
@@ -105,10 +126,23 @@ return (
                   </div>
                 </article>
               </SwipeableListItem>
-            )
+            );
           })}
 
-        </SwipeableList>
+        </SwipeableList><div>
+{state.saveError && <p className="mt-4 text-sm text-red-600">{state.saveError}</p>}
+{state.lastSavedCount > 0 && !state.saveError && (
+  <p className="mt-4 text-sm text-emerald-700">Se guardaron {state.lastSavedCount} gastos.</p>
+)}
+<button
+  onClick={handleSaveExpenses}
+  disabled={state.isSaving || visibleExpenses.length === 0 || state.budget <= 0}
+  className="mt-4 w-full rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+>
+  {state.isSaving ? 'Guardando...' : 'Guardar gastos'}
+</button>
+</div></>
+          
       )}
     </section>
   )

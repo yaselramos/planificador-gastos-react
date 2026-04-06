@@ -12,6 +12,7 @@ export type Value = ValuePiece | [ValuePiece, ValuePiece];
 
 export type Categories={
     id: string
+     icon: string
     name: string
-    icon: string
+
 }

@@ -2,23 +2,15 @@ import { useEffect, useState } from "react";
 import DatePicker from "react-date-picker";
 import 'react-date-picker/dist/DatePicker.css';
 import 'react-calendar/dist/Calendar.css';
-import type { Categories, DraftExpense, Value } from "../types";
+import type { DraftExpense, Value } from "../types";
 import ErrorMessages from "./ErrorMessages";
 import { useBudget } from "../hooks/useBudget";
-
-export const categories: Categories[] = [
-    { id: '1', name: 'Ahorro', icon: 'ahorro' },
-    { id: '2', name: 'Comida', icon: 'comida' },
-    { id: '3', name: 'Casa', icon: 'casa' },
-    { id: '4', name: 'Gastos Varios', icon: 'gastos' },
-    { id: '5', name: 'Ocio', icon: 'ocio' },
-    { id: '6', name: 'Salud', icon: 'salud' },
-    { id: '7', name: 'Suscripciones', icon: 'suscripciones' },
-];
+import { useCategories } from "../hooks/useCategories";
 
 export default function ExpenseForm() {
 
     const { state, dispatch } = useBudget();
+    const { categories, isLoading, error: categoriesError } = useCategories();
     const [expense, setExpense] = useState<DraftExpense>({
         amount: 0,
         description: '',
@@ -122,15 +114,17 @@ export default function ExpenseForm() {
 
             <div>
                 <label htmlFor="category" className="block text-sm font-medium text-gray-700">Categoría</label>
+                {categoriesError && <p className="mt-1 text-xs text-red-600">{categoriesError}</p>}
                 <select
                     id="category"
                     value={expense.category}
                     onChange={handleChange}
                     name="category"
                     className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                    disabled={isLoading}
                     required
                 >
-                    <option value="">-- Selecciona una categoría --</option>
+                    <option value="">{isLoading ? 'Cargando categorias...' : '-- Selecciona una categoria --'}</option>
                     {categories.map((category) => (
                         <option key={category.id} value={category.id}>
                             {category.name}
